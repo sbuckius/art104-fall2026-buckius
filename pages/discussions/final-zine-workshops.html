@@ -202,6 +202,17 @@ main{max-width:1320px;margin:0 auto;padding:22px 18px 120px}
 
 .solo .q textarea{border-left-color:var(--mars)}
 .partsec .q textarea{border-left-color:var(--mars)}
+.signup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.signup span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.signup input{border:2px dashed var(--jet);background:#fff;padding:5px 9px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;width:220px;max-width:100%}
+.signup input:focus{border-style:solid;outline:none;box-shadow:0 0 0 3px var(--chrome)}
+.lockmsg{font-style:normal;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;border:2px solid var(--jet);padding:2px 7px;background:#a8e6c0}
+.boxmine .lockmsg{background:var(--mars);color:#fff}
+.boxother .lockmsg{background:#c9cfd3}
+.boxother .signup input{background:#eef1f2;border-style:solid;color:var(--muted)}
+.partsec .q textarea:disabled{background:#f4f6f5;color:#334051;cursor:not-allowed}
+.boxmine textarea{box-shadow:0 0 0 3px var(--pink)}
+.namenote{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px;letter-spacing:.5px;border:2px dashed var(--jet);background:#fff;padding:6px 10px;margin:0 0 12px;max-width:86ch}
 .partsec .q .qt b{color:var(--mars)}
 .solo .need{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:var(--chrome-deep);border:3px solid var(--jet);padding:8px 11px;margin-bottom:12px}
 .step .need{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:var(--chrome-deep);border:3px solid var(--jet);padding:8px 11px;margin-bottom:12px}
@@ -1002,6 +1013,7 @@ function paintClassTimer(){
   if(t.end&&left<=0&&ctToasted!==t.end){ ctToasted=t.end; toast("Time"); }
 }
 setInterval(paintClassTimer,250);
+setInterval(()=>{ if(workshop(curW).evalSteps) paintPartLocks(); },10000); // shows Free this box once a box goes idle
 document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#cPill")) $("classTimer").scrollIntoView({behavior:"smooth"}); });
 const DIVS={
   w2:[["pairSec","pair","1 to 3","One on one, up to three rounds"],["wallSec","wall","4","Takeaway wall"],["wsHead","group","5","Next steps, with your group"],["nextSec","share","6","Share with the class"]],
@@ -1203,12 +1215,26 @@ function renderPages(w){
 function renderEval(){ $("evalSec").classList.add("hidden"); }
 // Workshop 3: one section per part, holding only that part's group questions, in order.
 let partKey="";
+// Each browser gets its own id, so a box stays locked to the person who signed up for it.
+const DEVICE_ID=(()=>{ let v=safeGet("fzw_device"); if(!v){ v=uid(); safeSet("fzw_device",v); } return v; })();
+const claiming={};
+const BOX_IDLE_MIN=3;   // a groupmate can free a box after this many minutes with no typing in it
+function nowT(){ return Date.now()+srvOff; }
+function claimInfo(c){ if(!c) return {owner:"",name:"",t:0}; if(typeof c==="string") return {owner:"?",name:c,t:0}; return {owner:c.by||"?",name:c.name||"",t:+c.t||0}; }
+// Sign up for a box. Only succeeds if nobody else holds it (a transaction, so two people can't both win).
+function claimBox(g,i,name){
+  const path=["answers",curW,g,"c"+i]; const val={name,by:DEVICE_ID,t:nowT()};
+  const taken=cur=>cur&&(typeof cur==="string"||cur.by!==DEVICE_ID);
+  if(mode==="firebase") return db.ref(ROOT+"/"+path.join("/")).transaction(cur=>taken(cur)?undefined:val).then(r=>r.committed);
+  if(taken(get(path))) return Promise.resolve(false);
+  return write(path,val).then(()=>true);
+}
 function renderPartSecs(w){
   const ids=[1,2,3,4,5,6].map(n=>"p3s"+n);
   if(!w.evalSteps||!w.parts){ ids.forEach(id=>$(id).classList.add("hidden")); partKey=""; return; }
   const starts=Object.keys(w.parts).map(Number).sort((a,b)=>a-b);
   const g=myGroup();
-  const key=curW+"|"+g+"|"+w.questions.join("~");
+  const key=curW+"|"+g+"|"+instructor+"|"+w.questions.join("~");
   if(key!==partKey){ partKey=key;
     ids.forEach((id,n)=>{ const sec=$(id); const st=starts[n];
       if(st===undefined){ sec.classList.add("hidden"); sec.innerHTML=""; return; }
@@ -1217,17 +1243,61 @@ function renderPartSecs(w){
       const qs=[]; for(let i=st;i<en;i++) qs.push(i);
       sec.innerHTML=`${p[1]?`<p class="hint">${esc(p[1])}</p>`:""}
         ${p[3]?`<div class="steplinks" style="margin-bottom:12px"><a class="btn plum" href="${esc(p[3])}" target="_blank" rel="noopener">${esc(p[2]||"Open")}</a></div>`:""}
+        <p class="namenote">Sign up for a box by typing your name in the blank above it. The box is then yours: only you can type in it, and everyone else sees your writing as you go. Done, or want to hand it off? Press Free this box. If a box sits with no typing for ${BOX_IDLE_MIN} minutes, anyone in the group can free it.</p>
         ${g?"":`<div class="need">Choose your group at the top to answer with your group</div>`}
-        <div class="sq" style="display:grid;gap:12px">${qs.map(i=>`<div class="q"><div class="qt"><b>${i+1}</b> ${esc(w.questions[i])}</div><textarea data-pq="${i}" placeholder="Your group's answer" ${g?"":"disabled"}></textarea><div class="saved" data-pqs="${i}"></div></div>`).join("")}</div>`;
+        <div class="sq" style="display:grid;gap:12px">${qs.map(i=>`<div class="q" data-box="${i}"><div class="qt"><b>${i+1}</b> ${esc(w.questions[i])}</div><div class="signup"><span>Who is writing this box</span><input data-pc="${i}" placeholder="Type your name to sign up" disabled/><em class="lockmsg" data-plk="${i}"></em><button class="btn small ghost hidden" data-pfree="${i}">Free this box</button></div><textarea data-pq="${i}" disabled></textarea><div class="saved" data-pqs="${i}"></div></div>`).join("")}</div>`;
+      sec.querySelectorAll("input[data-pc]").forEach(t=>t.addEventListener("input",()=>{
+        const gg=myGroup(); if(!gg) return; const i=t.dataset.pc; const k="pc_"+i;
+        const info=claimInfo((get(["answers",curW,gg])||{})["c"+i]);
+        if(info.owner===DEVICE_ID||instructor&&info.owner){ // already yours: just save the name
+          clearTimeout(timers[k]); t.dataset.dirty="1";
+          timers[k]=setTimeout(()=>{ const c=(get(["answers",curW,gg])||{})["c"+i]; write(["answers",curW,gg,"c"+i],{...(typeof c==="object"&&c?c:{by:DEVICE_ID}),t:nowT(),name:t.value.trim()}).then(()=>{delete t.dataset.dirty}); },600);
+          return;
+        }
+        if(!t.value.trim()||claiming[i]) return;
+        claiming[i]=true; t.dataset.dirty="1";
+        claimBox(gg,i,t.value.trim()).then(ok=>{
+          claiming[i]=false; delete t.dataset.dirty;
+          if(!ok){ const c=claimInfo((get(["answers",curW,gg])||{})["c"+i]); t.value=c.name; toast((c.name||"Someone")+" has this box"); }
+          else { const v=t.value.trim(); write(["answers",curW,gg,"c"+i],{name:v,by:DEVICE_ID,t:nowT()}); }
+          paintPartLocks();
+        });
+      }));
+      sec.querySelectorAll("[data-pfree]").forEach(b=>b.onclick=()=>{ const gg=myGroup(); if(!gg) return; const i=b.dataset.pfree;
+        const path=["answers",curW,gg,"c"+i]; const c=claimInfo(get(path));
+        if(c.owner===DEVICE_ID||instructor){ write(path,null).then(()=>{ toast("Box is free"); paintPartLocks(); }); return; }
+        // a groupmate: only if the box has gone quiet (checked again on the server so an active writer keeps it)
+        const idle=cur=>{ const x=claimInfo(cur); return !x.owner||nowT()-x.t>=BOX_IDLE_MIN*60000; };
+        const done=ok=>{ toast(ok?"Box is free":"Someone is still writing in this box"); paintPartLocks(); };
+        if(mode==="firebase") db.ref(ROOT+"/"+path.join("/")).transaction(cur=>idle(cur)?null:undefined).then(r=>done(r.committed));
+        else if(idle(get(path))) write(path,null).then(()=>done(true)); else done(false); });
       sec.querySelectorAll("textarea[data-pq]").forEach(t=>t.addEventListener("input",()=>{
         const gg=myGroup(); if(!gg) return; const i=t.dataset.pq; const k="pq_"+i; clearTimeout(timers[k]);
         const sv=sec.querySelector(`[data-pqs="${i}"]`); sv.textContent="saving..."; t.dataset.dirty="1";
-        timers[k]=setTimeout(()=>write(["answers",curW,gg,i],t.value).then(()=>{delete t.dataset.dirty;sv.textContent="saved"}),600);
+        timers[k]=setTimeout(()=>write(["answers",curW,gg,i],t.value).then(()=>{delete t.dataset.dirty;sv.textContent="saved";
+          const c=claimInfo((get(["answers",curW,gg])||{})["c"+i]); if(c.owner===DEVICE_ID) write(["answers",curW,gg,"c"+i,"t"],nowT()); }),600);
       }));
     });
   }
-  const ans=(g&&get(["answers",curW,g]))||{};
-  document.querySelectorAll("textarea[data-pq]").forEach(t=>{ if(document.activeElement===t||t.dataset.dirty) return; const v=ans[t.dataset.pq]||""; if(t.value!==v) t.value=v; });
+  paintPartLocks();
+}
+// Set each box to open, yours, or someone else's.
+function paintPartLocks(){
+  const g=myGroup(); const ans=(g&&get(["answers",curW,g]))||{};
+  document.querySelectorAll("[data-box]").forEach(q=>{ const i=q.dataset.box;
+    const inp=q.querySelector("[data-pc]"), ta=q.querySelector("[data-pq]"), msg=q.querySelector("[data-plk]"), fr=q.querySelector("[data-pfree]");
+    const c=claimInfo(ans["c"+i]); const mine=c.owner===DEVICE_ID; const other=!!c.owner&&!mine;
+    const canWrite=!!g&&(mine||(instructor&&!!c.owner));
+    inp.disabled=!g||(other&&!instructor);
+    if(document.activeElement!==inp&&!inp.dataset.dirty&&!claiming[i]&&inp.value!==c.name) inp.value=c.name;
+    ta.disabled=!canWrite; ta.readOnly=false;
+    ta.placeholder=!g?"Choose your group at the top":(!c.owner?"Sign up above to write in this box":(mine?"Your answer":`${c.name||"Someone"} is writing this box`));
+    q.classList.toggle("boxmine",mine); q.classList.toggle("boxother",other);
+    const idle=other&&nowT()-c.t>=BOX_IDLE_MIN*60000;
+    msg.textContent=mine?"Yours":(other?(idle?"Idle":"Taken"):"Open");
+    fr.classList.toggle("hidden",!(c.owner&&(mine||instructor||idle)));
+    if(document.activeElement!==ta&&!ta.dataset.dirty){ const v=ans[i]||""; if(ta.value!==v) ta.value=v; }
+  });
 }
 function partLink(p){ return p&&p[2]?` · <a href="${esc(p[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(p[1]||"Open")}</a>`:""; }
 
@@ -1760,7 +1830,7 @@ $("exportMine").onclick=async()=>{
     return `<div class="pr-ws"><h2>${esc(d.tab)}: ${esc(w.title)}</h2>
       ${stylesHtml}${ideasHtml}${pairHtml}${tkHtml}
       ${st?`<div class="pr-part">On your own${myIdeas.length?": my answers":""}</div>${w.questions.slice(0,st).map((q,i)=>qa(q,i,mine[i])).join("")}`:""}
-      ${st<w.questions.length?`${w.parts&&w.parts[0]?"":`<div class="pr-part">${g?"With your group (Group "+g+")":"With your group (no group chosen)"}</div>`}${w.questions.map((q,i)=>i<st?"":(w.parts&&w.parts[i]?`<div class="pr-part">${esc(w.parts[i][0])}</div>`:"")+qa(q,i,ga[i])).join("")}`:""}
+      ${st<w.questions.length?`${w.parts&&w.parts[0]?"":`<div class="pr-part">${g?"With your group (Group "+g+")":"With your group (no group chosen)"}</div>`}${w.questions.map((q,i)=>i<st?"":(w.parts&&w.parts[i]?`<div class="pr-part">${esc(w.parts[i][0])}</div>`:"")+qa(q,i,ga[i])+(claimInfo(ga["c"+i]).name?`<div class="pr-none">Written by ${esc(claimInfo(ga["c"+i]).name)}</div>`:"")).join("")}`:""}
       ${w.checklist&&g?`<div class="pr-part">Requirements checklist</div>${w.checklist.map((c,i)=>`<div class="pr-q">${(((checks||{})[d.id]||{})[g]||{})[i]?"☑":"☐"} ${esc(c)}</div>`).join("")}`:""}
       ${imgs.length?`<div class="pr-part">${w.pages?"Draft pages":"Progress images"}</div><div class="pr-imgs">${imgs.map(im=>`<figure><img src="${im.thumb}" alt=""/><figcaption>${[im.caption?esc(im.caption):"",im.by?"Artist "+esc(im.by):""].filter(Boolean).join(" · ")}</figcaption></figure>`).join("")}</div>`:""}
       ${fbs.length?`<div class="pr-part">Feedback your group received</div>${fbs.map(f=>{const cap=f.img?((((images[d.id]||{})[g]||{})[f.img]||{}).caption||"a page"):""; return `<div class="pr-fb"><b>${f.inst?"Instructor":"Artist "+esc(f.by||"?")}${cap?" on "+esc(cap):""}:</b> ${esc(f.text)}</div>`;}).join("")}`:""}
