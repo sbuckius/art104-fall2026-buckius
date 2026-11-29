@@ -1800,13 +1800,16 @@ function groupFor(a){
   for(let g=1;g<=gc();g++){ const m=((get(["groups",g])||{}).members||"").split(/[,\s]+/).filter(Boolean); if(m.includes(String(a))) return g; }
   return 0;
 }
-$("exportMine").onclick=async()=>{
-  const a=myArtist(); if(!a){toast("Add your artist number first");$("myArtist").focus();return}
-  const g=groupFor(a); toast("Building...");
+// opts.group: export one group's answers for one workshop (opts.only), no artist number needed
+async function exportWork(opts={}){
+  const a=opts.group?"":myArtist();
+  if(opts.group){ if(!myGroup()){toast("Choose your group at the top first");$("myGroup").focus();return} }
+  else if(!a){toast("Add your artist number first");$("myArtist").focus();return}
+  const g=opts.group?myGroup():groupFor(a); toast("Building...");
   let solo,answers,images,feedback,ideaVotes,votes,config,pair,takeaways,checks;
   try{ [solo,answers,images,feedback,ideaVotes,votes,config,pair,takeaways,checks]=await Promise.all(["solo","answers","images","feedback","ideaVotes","votes","config","pair","takeaways","checks"].map(loadKind)); }catch(e){ toast("Could not load. Try again."); return; }
   const meta=g?(get(["groups",g])||{}):{};
-  const blocks=DEFAULT_WORKSHOPS.map(d=>{
+  const blocks=DEFAULT_WORKSHOPS.filter(d=>!opts.only||d.id===opts.only).map(d=>{
     const w=workshop(d.id); const st=soloN(w);
     const mine=((solo[d.id]||{})[a])||{}; const ga=g?(((answers[d.id]||{})[g])||{}):{};
     const imgs=g?Object.values(((images[d.id]||{})[g])||{}).sort((x,y)=>x.t-y.t):[];
@@ -1837,13 +1840,14 @@ $("exportMine").onclick=async()=>{
     </div>`;
   }).filter(Boolean);
   const date=new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
-  $("printSheet").innerHTML=`<div class="pr-head"><div class="pr-title">Pluriverse 3055 or Proposed Zine: my work</div>
-    <div class="pr-sub">Artist ${esc(a)}${g?" · Group "+g+(meta.name?": "+esc(meta.name):""):""}${meta.option?" · Option "+esc(meta.option):""}${meta.members?" · Artists "+esc(meta.members):""} · ${date}</div></div>
-    ${blocks.length?blocks.join(""):`<div class="pr-none">Nothing saved yet for artist ${esc(a)}${g?"":". Choose your group at the top to include your group's answers."}</div>`}`;
+  $("printSheet").innerHTML=`<div class="pr-head"><div class="pr-title">Pluriverse 3055 or Proposed Zine: ${opts.group?"Group "+g+" answers":"my work"}</div>
+    <div class="pr-sub">${a?"Artist "+esc(a):""}${g?(a?" · ":"")+"Group "+g+(meta.name?": "+esc(meta.name):""):""}${meta.option?" · Option "+esc(meta.option):""}${meta.members?" · Artists "+esc(meta.members):""} · ${date}</div></div>
+    ${blocks.length?blocks.join(""):`<div class="pr-none">Nothing saved yet ${a?"for artist "+esc(a):"for this group"}${g?"":". Choose your group at the top to include your group's answers."}</div>`}`;
   colorSections($("printSheet"));
   document.body.classList.add("sheet-printing");
   setTimeout(()=>window.print(),120);
-};
+}
+$("exportMine").onclick=()=>exportWork();
 function colorSections(root){
   const cols=[["#d63d84","#fdeef5"],["#2f7d7d","#e6f3f2"],["#4d661a","#eff5e3"],["#a01e5c","#f8e6ee"],["#3c8aa0","#e6f2f6"],["#b8741a","#fbf1e1"]];
   root.querySelectorAll(".pr-ws").forEach(ws=>{ let i=0, cur=null;
@@ -1857,7 +1861,7 @@ function colorSections(root){
   });
 }
 window.addEventListener("afterprint",()=>document.body.classList.remove("sheet-printing"));
-$("printMine").onclick=()=>{const g=myGroup(); if(!g){toast("Choose your group first");return} filter="mine";syncFilters();renderGrid();setTimeout(()=>window.print(),300)};
+$("printMine").onclick=()=>{ if(workshop(curW).evalSteps) return exportWork({group:true,only:curW}); const g=myGroup(); if(!g){toast("Choose your group first");return} filter="mine";syncFilters();renderGrid();setTimeout(()=>window.print(),300)};
 
 /* ============ INSTRUCTOR ============ */
 $("openInstructor").onclick=()=>{ $("instructor").classList.add("on"); fillInst(); paintInstStep(); };
@@ -1901,7 +1905,7 @@ $("expHtml").onclick=()=>{
     const meta=get(["groups",g])||{}; const ans=get(["answers",curW,g])||{};
     const imgs=Object.values(get(["images",curW,g])||{}); const fbs=Object.values(get(["feedback",curW,g])||{});
     rows.push(`<section><h2>Group ${g}${meta.name?": "+esc(meta.name):""}</h2><p class="m">${meta.option?"Option "+esc(meta.option)+" · ":""}${meta.members?"Artists "+esc(meta.members):""}</p>
-      ${w.questions.map((q,i)=>i<soloN(w)?"":`<h3>${i+1}. ${esc(q)}</h3><p>${ans[i]?linkify(ans[i]):"<em>No answer</em>"}</p>`).join("")}
+      ${w.questions.map((q,i)=>i<soloN(w)?"":`${w.parts&&w.parts[i]?`<h4 style="margin:16px 0 0;color:#a01e5c;text-transform:uppercase;letter-spacing:1px">${esc(w.parts[i][0])}</h4>`:""}<h3>${i+1}. ${esc(q)}</h3><p>${ans[i]?linkify(ans[i]):"<em>No answer</em>"}${claimInfo(ans["c"+i]).name?`<br><span class="m">Written by ${esc(claimInfo(ans["c"+i]).name)}</span>`:""}</p>`).join("")}
       ${imgs.length?`<div class="imgs">${imgs.map(im=>`<figure><img src="${im.thumb}"/><figcaption>${esc(im.caption||"")}</figcaption></figure>`).join("")}</div>`:""}
       ${w.checklist?`<h3>Requirements checklist</h3><ul>${w.checklist.map((c,i)=>`<li>${(get(["checks",curW,g])||{})[i]?"☑":"☐"} ${esc(c)}</li>`).join("")}</ul>`:""}
       ${fbs.length?`<h3>Feedback</h3><ul>${fbs.map(f=>{const cap=f.img?((get(["images",curW,g,f.img])||{}).caption||"a page"):""; return `<li><b>${f.inst?"Instructor":"Artist "+esc(f.by||"?")}${cap?" on "+esc(cap):""}:</b> ${esc(f.text)}</li>`;}).join("")}</ul>`:""}</section>`);
