@@ -447,6 +447,7 @@ body.sheet-printing #printSheet{display:block!important;color:#000;background:#f
   <section class="assign step hidden" id="shareSec"></section>
   <section class="flowsec hidden" id="flowSec"></section>
   <section class="ctimer" id="classTimer"></section>
+  <section class="assign step hidden" id="evalSec"></section>
   <section class="assign step hidden" id="pageSec"></section>
   <section class="assign step hidden" id="gpairSec"></section>
   <section class="assign step hidden" id="pairSec"></section>
@@ -577,6 +578,9 @@ const PASSCODE = "collage";
 // If it lives somewhere else, put its full address here instead.
 const ASSIGNMENT_PDF = "final_project_description.pdf";
 const WRITING_PDF = "final-project-writing.pdf";
+// Workshop 3 links
+const PRESENTATION_COMMENTS_URL = "https://sbuckius.github.io/art104-fall2026-buckius/pages/discussions/presentation-comments.html";
+const GROUP_DISCUSSION_URL = "https://sbuckius.github.io/art104-fall2026-buckius/pages/discussions/group-discussion.html";
 const MAX_GROUPS = 24;
 const MAX_PICKS = 3;   // how many favorite zine styles each person can vote for
 const MAX_IDEA_PICKS = 3;   // how many idea sources each person can pick in Workshop 1, Step 2
@@ -610,13 +614,26 @@ const DEFAULT_WORKSHOPS = [
     "Project management: our schedule, when we check in, and where we keep and share our files: ____",
     "Working together: anything about communication or teamwork we need to address, and how: ____",
     "What we will share with the class (one or two sentences): ____"]},
-  {id:"w3", tab:"Workshop 3", title:"After the drafts", date:"Mon, Nov 30", pages:true, pairs:true, pairCfg:"outline", maxImgs:16,
-   prompts:["This image carries the claim...","I can't tell what this page is about...","This page could connect to...","The strongest part of this page is...","Push this further by..."],
-   intro:"On Zoom, after the draft presentations. Step 1: on your own, leave a comment on every page of two other groups' drafts. Step 2: talk through your outline one on one with three people in breakout rooms. Step 3: read your comments with your group and plan your changes.",
+  {id:"w3", tab:"Workshop 3", title:"What do we still need to do?", date:"Mon, Nov 30", evalSteps:true,
+   intro:"On Zoom, after the draft presentations. With your group: read the comments from the presentations, decide whether your draft is really finished, check in on how you are working together, and use the class criteria to make your zine more cohesive.",
+   parts:{0:["Part 1 · The presentation comments","Open the comments",PRESENTATION_COMMENTS_URL],
+          3:["Part 2 · Is our draft fully fleshed out?"],
+          6:["Part 3 · Communication and collaboration"],
+          8:["Part 4 · Making the zine cohesive","Open the class criteria",GROUP_DISCUSSION_URL],
+          10:["Part 5 · Our plan"]},
    questions:[
     "Link to our draft slides (set sharing so anyone with the link can view): ____",
-    "What we heard most often in the page comments and the one on ones: ____",
-    "Changes we will make before Mon, Dec 7, and who does each: ____"]},
+    "Ideas from the presentation comments that we want to use, and how we will use them: ____",
+    "Comments we discussed but will not act on, and why: ____",
+    "Pages that are finished, with an image, text, names, roles and sources: ____",
+    "Pages that still need more work, and what each one needs: ____",
+    "Is our claim clear all the way through? Where does it get lost or thin out? ____",
+    "Communication: what is working, and what we will change (where we talk, how often we check in, how we share files): ____",
+    "Collaboration: is the work shared fairly? Anything about teamwork we need to address, and how: ____",
+    "Criteria from the class Group Discussion that we will use to guide our changes: ____",
+    "How we will make the zine more cohesive: palette, type, page design, voice, and how one page leads to the next: ____",
+    "Changes we will make before Mon, Dec 7, and who does each: ____",
+    "When and where we will next check in as a group: ____"]},
   {id:"w4", tab:"Workshop 4", title:"Paired group check", date:"Mon, Dec 7", gpair:true,
    checklist:[
     "At least 8 pages",
@@ -915,11 +932,11 @@ const FLOWS={
       ["group","Next steps, with your group","10 minutes. Fill in your group card","wsHead"],
       ["share","Share with the class","Each group shares its plan in one or two sentences","nextSec"]],
   w3:[["before","Draft presentations","Each group presents its draft",""],
-      ["solo","Page by page, on your own","15 minutes. Comment on every page of two groups","pageSec"],
-      ["pair","One on one · Round 1","Zoom breakout room. Talk through your outline, then Post","pairSec"],
-      ["pair","One on one · Round 2","A new breakout room and a new partner","pairSec"],
-      ["pair","One on one · Round 3","A third breakout room and partner","pairSec"],
-      ["group","With your group","Read your comments. Plan your changes on your card","wsHead"]],
+      ["group","Read the comments","Open the presentation comments. Note the ideas you want to use","evalSec"],
+      ["group","Is the draft fleshed out?","Go page by page: finished, or needs more work","wsHead"],
+      ["group","Communication and collaboration","What to change in how you work together","wsHead"],
+      ["group","Make it cohesive","Use the class criteria to guide your changes","wsHead"],
+      ["group","Plan","Who does what before Mon, Dec 7","wsHead"]],
   w4:[["before","Written text turned in","Bring your zine with the text placed in it",""],
       ["pair","Paired group check · Round 1","7 minutes. One group shares, the other checks","gpairSec"],
       ["pair","Paired group check · Round 2","Swap. Tick your checklist as you listen","gpairSec"],
@@ -963,7 +980,7 @@ setInterval(paintClassTimer,250);
 document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#cPill")) $("classTimer").scrollIntoView({behavior:"smooth"}); });
 const DIVS={
   w2:[["pairSec","pair","1 to 3","One on one, up to three rounds"],["wallSec","wall","4","Takeaway wall"],["wsHead","group","5","Next steps, with your group"],["nextSec","share","6","Share with the class"]],
-  w3:[["pageSec","solo","1","Page by page, on your own"],["pairSec","pair","2 to 4","One on one, up to three rounds"],["wsHead","group","5","With your group"]],
+  w3:[["evalSec","group","1","Read the presentation comments"],["wsHead","group","2 to 5","With your group: evaluate and plan"]],
   w4:[["gpairSec","pair","1 and 2","Paired group check, two rounds"],["wsHead","group","3","With your group: your fix list"]]
 };
 const DIV_COL={solo:["#d63d84","#fdeef5"],pair:["#2f7d7d","#e6f4f0"],wall:["#b8860b","#fff6dc"],group:["#4d661a","#f0f5e2"],share:["#a01e5c","#fbe8f1"]};
@@ -1156,6 +1173,29 @@ function renderPages(w){
   if(box.dataset.h!==html){ box.dataset.h=html; box.innerHTML=html;
     box.querySelectorAll("[data-visit]").forEach(b=>b.onclick=()=>{filter="all";syncFilters();renderGrid();$("g"+b.dataset.visit)?.scrollIntoView({behavior:"smooth"})}); }
 }
+
+/* ============ WORKSHOP 3: EVALUATE WITH YOUR GROUP ============ */
+function renderEval(w){
+  const sec=$("evalSec");
+  if(!w.evalSteps){sec.classList.add("hidden");return}
+  sec.classList.remove("hidden");
+  if(sec.dataset.w===curW) return; sec.dataset.w=curW;
+  sec.innerHTML=`<span class="stepno">Step 1 · Read the comments</span>
+    <h3>Start with what the class said about your draft</h3>
+    <p class="hint">Open the presentation comments and find the ones on your group's draft. Read them together. Which ideas do you want to bring into your zine? Write them on your group card under Part 1, along with how you will use them.</p>
+    <div class="steplinks"><a class="btn plum" href="${esc(PRESENTATION_COMMENTS_URL)}" target="_blank" rel="noopener">Open the presentation comments</a></div>
+    ${timerHtml("eval",[10,5])}
+    <span class="lbl">Then, on your group card</span>
+    <ol class="pairsteps">
+      <li><b>Is the draft fully fleshed out?</b> Go page by page. Which pages are finished, and which still need images, text, names, roles or sources? Is the claim clear all the way through?</li>
+      <li><b>Communication and collaboration.</b> Is the way you talk and share files working? Is the work shared fairly? Decide what to change.</li>
+      <li><b>Make it cohesive.</b> Open the criteria the class made in the Group Discussion. Pick the ones that will guide your changes, and decide how the palette, type, page design and voice will hold the zine together.</li>
+      <li><b>Plan.</b> List the changes, who does each, and when you will check in next.</li>
+    </ol>
+    <div class="steplinks"><a class="btn" href="${esc(GROUP_DISCUSSION_URL)}" target="_blank" rel="noopener">Open the class criteria (Group Discussion)</a></div>`;
+  wireTimer(sec,"eval",[10,5]);
+}
+function partLink(p){ return p&&p[2]?` · <a href="${esc(p[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(p[1]||"Open")}</a>`:""; }
 
 /* ============ WORKSHOP 4: PAIRED GROUP CHECK ============ */
 function makeGroupPairs(){
@@ -1430,18 +1470,18 @@ let lastStructureKey="";
 function render(force){
   pickWorkshop(); renderTabs(); renderGroupSelect();
   const w=workshop(curW);
-  const gh=!!(w.pairs||w.gpair); const ghIntro={w4:"Back with your own group: read what the other group said and look at your checklist. Then write your fix list together on your group card below.",w2:"Back with your group: read the feedback and takeaways your group heard in the one on ones. Then answer these questions together on your group card below.",w3:"Back with your group: read the comments on your pages and the feedback from the one on ones. Then answer these questions together on your group card below."}[curW]||"Answer these questions together on your group card below.";
+  const gh=!!(w.pairs||w.gpair||w.evalSteps); const ghIntro={w4:"Back with your own group: read what the other group said and look at your checklist. Then write your fix list together on your group card below.",w2:"Back with your group: read the feedback and takeaways your group heard in the one on ones. Then answer these questions together on your group card below.",w3:"With your group, work through these five parts together on your group card below. Be honest about what is finished and what still needs work."}[curW]||"Answer these questions together on your group card below.";
   const headHtml=`<div class="sheet-bar"><span>${esc(w.tab)}</span><span class="arm">${esc(w.date)} · ${w.questions.length} questions</span></div><h2>${gh?"Now meet with your group":esc(w.title)}</h2>${gh?`<p class="dayprompt">${esc(ghIntro)}</p>`:(w.intro?`<p class="dayprompt">${esc(w.intro)}</p>`:`<div style="height:12px"></div>`)}
-    <ol class="qlist">${w.questions.map((q,i)=>(soloN(w)&&i===0?(w.vote?`<li class="part">Step 1 · Pick your ${MAX_PICKS} favorite zine styles (below)</li>`:"")+`<li class="part">Step 2 · On your own${w.ideas?": pick where your idea could come from (below), then answer":""}</li>`:"")+(soloN(w)&&i===soloN(w)?`<li class="part">Step 3 · With your group</li>`:"")+""+`<li>${esc(q)}</li>`).join("")}</ol>${gh?`<div class="headact">${w.next?timerHtml("next",[10,2]):""}<button class="btn plum" id="headMine">Fill in my group's card</button></div>`:""}`;
+    <ol class="qlist">${w.questions.map((q,i)=>(soloN(w)&&i===0?(w.vote?`<li class="part">Step 1 · Pick your ${MAX_PICKS} favorite zine styles (below)</li>`:"")+`<li class="part">Step 2 · On your own${w.ideas?": pick where your idea could come from (below), then answer":""}</li>`:"")+(soloN(w)&&i===soloN(w)?`<li class="part">Step 3 · With your group</li>`:"")+(w.parts&&w.parts[i]?`<li class="part">${esc(w.parts[i][0])}${partLink(w.parts[i])}</li>`:"")+`<li>${esc(q)}</li>`).join("")}</ol>${gh?`<div class="headact">${w.next?timerHtml("next",[10,2]):""}<button class="btn plum" id="headMine">Fill in my group's card</button></div>`:""}`;
   const headKey=headHtml.replace(/<span class="tnum"[^<]*<\/span>/g,"")+curW;
   if($("wsHead").dataset.h!==headKey){ $("wsHead").dataset.h=headKey; $("wsHead").innerHTML=headHtml;
     if(gh){ if(w.next) wireTimer($("wsHead"),"next",[10,2]);
       $("headMine").onclick=()=>{ const g=myGroup(); if(!g){toast("Choose your group at the top first");$("myGroup").focus();return}
         filter="all";syncFilters();renderGrid(); const c=$("g"+g); if(c){ c.scrollIntoView({behavior:"smooth"}); const t=c.querySelector("textarea[data-q]:not([disabled])"); if(t) setTimeout(()=>t.focus(),500);} }; } }
   $("wsRoundel").innerHTML="WS<br>"+esc(curW.slice(1)); $("coverTitle").textContent=w.title; $("coverKicker").textContent=w.tab+" · "+w.date;
-  renderSolo(w); renderVote(w); renderIdea(w); renderAssign(w); renderShare(w); renderFlow(w); renderClassTimer(); renderPages(w); renderGPair(w); renderPairs(w); renderWall(w); renderNext(w);
+  renderSolo(w); renderVote(w); renderIdea(w); renderAssign(w); renderShare(w); renderFlow(w); renderClassTimer(); renderEval(w); renderPages(w); renderGPair(w); renderPairs(w); renderWall(w); renderNext(w);
   { const head=$("wsHead"); let prev=head.previousElementSibling; if(prev&&prev.classList.contains("secdiv")) prev=prev.previousElementSibling;
-    if(w.pairs||w.gpair){ const anchor=w.gpair?$("gpairSec"):(w.wall?$("wallSec"):$("pairSec")); if(prev!==anchor){ anchor.after(head); divKey=""; } }
+    if(w.pairs||w.gpair||w.evalSteps){ const anchor=w.gpair?$("gpairSec"):(w.wall?$("wallSec"):(w.evalSteps?$("evalSec"):$("pairSec"))); if(prev!==anchor){ anchor.after(head); divKey=""; } }
     else if(head.nextElementSibling!==$("voteSec")){ $("voteSec").before(head); divKey=""; } }
   { const nx=$("nextSec"), gr=$("grid"); let after=gr.nextElementSibling; if(after&&after.classList.contains("secdiv")) after=after.nextElementSibling;
     if(after!==nx){ gr.after(nx); divKey=""; } } // group cards (step 5) come before sharing with the class (step 6)
@@ -1484,7 +1524,7 @@ function cardShell(g){
         <input data-meta="members" placeholder="Artist numbers, e.g. 3, 12, 19"/>
         <select data-meta="option" class="opt"><option value="">Option</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
       </div>`:`<div class="metaro" data-k="members"></div>`}
-      ${soloN(w)?`<div class="parthd">Step 3 · With your group</div>`:""}${w.questions.map((q,i)=>i<soloN(w)?"":`${w.next&&i===0&&w.questions.length>w.next?`<div class="parthd">Before you share</div>`:""}${w.next&&i===w.questions.length-w.next?`<div class="parthd">Next steps, as a group</div>`:""}<div class="q"><div class="qt"><b>${i+1}</b> ${esc(q)}</div>
+      ${soloN(w)?`<div class="parthd">Step 3 · With your group</div>`:""}${w.questions.map((q,i)=>i<soloN(w)?"":`${w.next&&i===0&&w.questions.length>w.next?`<div class="parthd">Before you share</div>`:""}${w.next&&i===w.questions.length-w.next?`<div class="parthd">Next steps, as a group</div>`:""}${w.parts&&w.parts[i]?`<div class="parthd">${esc(w.parts[i][0])}${partLink(w.parts[i])}</div>`:""}<div class="q"><div class="qt"><b>${i+1}</b> ${esc(q)}</div>
         ${mine||instructor?`<textarea data-q="${i}" placeholder="Your group's answer"></textarea><div class="saved" data-saved="${i}"></div>`:`<div class="ans" data-a="${i}"></div>`}</div>`).join("")}
       ${w.checklist?`<div class="sect"><div class="row"><span class="lbl">Requirements checklist</span><span class="lbl" data-k="ckcount"></span></div>
         <div class="cklist">${w.checklist.map((c,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}" ${mine||instructor?"":"disabled"}/><span>${esc(c)}</span></label>`).join("")}</div></div>`:""}
@@ -1680,7 +1720,7 @@ $("exportMine").onclick=async()=>{
     return `<div class="pr-ws"><h2>${esc(d.tab)}: ${esc(w.title)}</h2>
       ${stylesHtml}${ideasHtml}${pairHtml}${tkHtml}
       ${st?`<div class="pr-part">On your own${myIdeas.length?": my answers":""}</div>${w.questions.slice(0,st).map((q,i)=>qa(q,i,mine[i])).join("")}`:""}
-      ${st<w.questions.length?`<div class="pr-part">${g?"With your group (Group "+g+")":"With your group (no group chosen)"}</div>${w.questions.map((q,i)=>i<st?"":qa(q,i,ga[i])).join("")}`:""}
+      ${st<w.questions.length?`${w.parts&&w.parts[0]?"":`<div class="pr-part">${g?"With your group (Group "+g+")":"With your group (no group chosen)"}</div>`}${w.questions.map((q,i)=>i<st?"":(w.parts&&w.parts[i]?`<div class="pr-part">${esc(w.parts[i][0])}</div>`:"")+qa(q,i,ga[i])).join("")}`:""}
       ${w.checklist&&g?`<div class="pr-part">Requirements checklist</div>${w.checklist.map((c,i)=>`<div class="pr-q">${(((checks||{})[d.id]||{})[g]||{})[i]?"☑":"☐"} ${esc(c)}</div>`).join("")}`:""}
       ${imgs.length?`<div class="pr-part">${w.pages?"Draft pages":"Progress images"}</div><div class="pr-imgs">${imgs.map(im=>`<figure><img src="${im.thumb}" alt=""/><figcaption>${[im.caption?esc(im.caption):"",im.by?"Artist "+esc(im.by):""].filter(Boolean).join(" · ")}</figcaption></figure>`).join("")}</div>`:""}
       ${fbs.length?`<div class="pr-part">Feedback your group received</div>${fbs.map(f=>{const cap=f.img?((((images[d.id]||{})[g]||{})[f.img]||{}).caption||"a page"):""; return `<div class="pr-fb"><b>${f.inst?"Instructor":"Artist "+esc(f.by||"?")}${cap?" on "+esc(cap):""}:</b> ${esc(f.text)}</div>`;}).join("")}`:""}
